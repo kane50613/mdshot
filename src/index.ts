@@ -29,16 +29,22 @@ export interface MdshotOptions {
   description?: string;
 }
 
-let _renderer: Renderer | undefined;
+let rendererPromise: Promise<Renderer> | undefined;
+
+async function createRenderer(): Promise<Renderer> {
+  const renderer = new Renderer();
+  for (const font of loadDefaultFonts()) {
+    await renderer.registerFont(font);
+  }
+  return renderer;
+}
 
 async function getRenderer(extraFonts?: Font[]): Promise<Renderer> {
-  if (!_renderer) {
-    const fonts = [...loadDefaultFonts(), ...(extraFonts ?? [])];
-    _renderer = new Renderer({ fonts, loadDefaultFonts: false });
-  } else if (extraFonts?.length) {
-    await _renderer.loadFonts(extraFonts);
+  const renderer = await (rendererPromise ??= createRenderer());
+  for (const font of extraFonts ?? []) {
+    await renderer.registerFont(font);
   }
-  return _renderer;
+  return renderer;
 }
 
 export async function mdshot(markdown: string, options?: MdshotOptions): Promise<Buffer> {
